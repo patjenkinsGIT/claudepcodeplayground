@@ -1,0 +1,35 @@
+#!/bin/bash
+# Dictation using TextEdit (where Fn Fn actually works!)
+
+# Temporary file for dictation
+TEMP_FILE="/tmp/dictate_temp.txt"
+echo "" > "$TEMP_FILE"
+
+# Open TextEdit with the temp file
+osascript <<EOF
+-- Open TextEdit
+tell application "TextEdit"
+    activate
+    open POSIX file "$TEMP_FILE"
+    tell front document
+        set text to "🎤 Press Fn Fn to dictate here, then Cmd+Q when done"
+    end tell
+end tell
+
+-- Wait for user to quit TextEdit (they'll press Cmd+Q when done)
+repeat while application "TextEdit" is running
+    delay 0.5
+end repeat
+
+-- Read what they typed and send to iTerm
+set dictatedText to do shell script "cat '$TEMP_FILE' | tail -n +2"
+
+tell application "iTerm"
+    tell current session of current window
+        write text dictatedText
+    end tell
+end tell
+EOF
+
+# Clean up
+rm -f "$TEMP_FILE"
